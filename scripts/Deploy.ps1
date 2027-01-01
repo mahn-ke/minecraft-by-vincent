@@ -1,0 +1,240 @@
+#Requires -Version 7.4
+<#
+Brings the server on this machine to the state described in server.json, server.lock.json and config/.
+Running it again without changes does nothing.
+
+  -DryRun             download, verify and render only; works on any OS and never touches the service
+  -ImportPlayersFrom  folder of an older server whose allowlist, ops and bans are copied once.
+                      Existing files are never overwritten and their contents are never printed.
+#>
+param(
+  [string]$Root = 'C:\minecraft-by-vincent',
+  [string]$ImportPlayersFrom,
+  [switch]$DryRun
+)
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+Import-Module (Join-Path $PSScriptRoot 'Common.psm1') -Force
+
+$serviceName = 'minecraft'
+$account = "NT SERVICE\$serviceName"
+$repo = Split-Path $PSScriptRoot
+$manifest = Get-Content (Join-Path $repo 'server.json') -Raw | ConvertFrom-Json
+$lock = Get-Content (Join-Path $repo 'server.lock.json') -Raw | ConvertFrom-Json
+
+$cache = Join-Path $Root 'cache'
+$server = Join-Path $Root 'server'
+$serviceDir = Join-Path $Root 'service'
+$logs = Join-Path $Root 'logs'
+$javaHome = Join-Path $Root 'java' $manifest.java
+$propertiesPath = Join-Path $server 'server.properties'
+$fingerprintPath = Join-Path $Root 'deployed.sha256'
+
+if (-not $manifest.eula) { throw 'Read https://aka.ms/MinecraftEULA and set "eula": true in server.json to accept it' }
+# heap is -Xmx; initialHeap is -Xms and defaults to the same value
+$initialHeap = $manifest.initialHeap ?? $manifest.heap
+foreach ($size in $manifest.heap, $initialHeap) { if ($size -cnotmatch '^[1-9]\d*[GM]$') { throw 'heap and initialHeap must look like 4G or 4096M' } }
+$heapGB = ($manifest.heap -replace 'G$', 'GB' -replace 'M$', 'MB') / 1GB
+# Letters and digits only, so the value needs no escaping in server.properties
+if ($env:RCON_PASSWORD -cnotmatch '^[A-Za-z0-9]{16,64}$') { throw 'RCON_PASSWORD must be 16 to 64 letters and digits' }
+
+# --- Download and verify everything before touching the running server
+function Get-Locked($Item) {
+  $path = Join-Path $cache $Item.filename
+  if ((Test-Path $path) -and (Get-FileHash $path -Algorithm $Item.algorithm).Hash -eq $Item.hash) { return $path }
+  Write-Host "Downloading $($Item.filename)"
+  Invoke-WebRequest $Item.url -OutFile "$path.part" -MaximumRetryCount 3 -RetryIntervalSec 5
+  if ((Get-FileHash "$path.part" -Algorithm $Item.algorithm).Hash -ne $Item.hash) {
+    Remove-Item "$path.part"
+    throw "Checksum mismatch for $($Item.filename)"
+  }
+  Move-Item "$path.part" $path -Force
+  $path
+}
+New-Item -ItemType Directory $cache, $server, $serviceDir, $logs -Force | Out-Null
+$javaZip = Get-Locked $lock.java
+$serverJar = Get-Locked $lock.server
+$winsw = Get-Locked $lock.winsw
+# Discord-MC-Chat shuts the server down when it has no bot token, so it is only installed with one
+$discord = [bool]($env:DISCORD_BOT_TOKEN -and $env:DISCORD_CHANNEL_ID)
+if (-not $discord) { Write-Host 'Discord chat is off: DISCORD_BOT_TOKEN and DISCORD_CHANNEL_ID are not both set' }
+$mods = @($lock.mods | Where-Object { $discord -or $_.slug -ne 'discord-mc-chat' } | ForEach-Object { Get-Locked $_ })
+
+# --- Render configuration
+$properties = Read-ServerProperties $propertiesPath
+$passwordChanged = $properties['rcon.password'] -cne $env:RCON_PASSWORD
+$oldPassword = $properties['rcon.password']
+$desired = Read-ServerProperties (Join-Path $repo 'config' 'server.properties')
+foreach ($key in $desired.Keys) { $properties[$key] = $desired[$key] }
+$properties['rcon.password'] = $env:RCON_PASSWORD
+$propertiesText = ($properties.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join "`n"
+
+$discordPath = Join-Path $server 'config' 'discord-mc-chat.json'
+$discordChanged = $false
+if ($discord) {
+  $discordConfig = Get-Content (Join-Path $repo 'config' 'discord-mc-chat.json') -Raw | ConvertFrom-Json
+  $discordConfig.generic.botToken = $env:DISCORD_BOT_TOKEN
+  $discordConfig.generic.channelId = $env:DISCORD_CHANNEL_ID
+  $current = (Test-Path $discordPath) ? (Get-Content $discordPath -Raw | ConvertFrom-Json).generic : $null
+  $discordChanged = $current.botToken -cne $env:DISCORD_BOT_TOKEN -or $current.channelId -cne $env:DISCORD_CHANNEL_ID
+}
+
+$javaExe = Join-Path $javaHome 'bin' 'java.exe'
+$arguments = @("-Xms$initialHeap", "-Xmx$($manifest.heap)") + $manifest.jvmFlags + @('-jar', 'fabric-server.jar', 'nogui')
+$escape = { param($text) [Security.SecurityElement]::Escape($text) }
+Read-PlayerList (Get-Content (Join-Path $repo 'config' 'players.txt')) | Out-Null
+$serviceXml = @"
+<service>
+  <id>$serviceName</id>
+  <name>Minecraft</name>
+  <description>Managed by mahn-ke/minecraft-by-vincent; manual changes are overwritten</description>
+  <executable>$(& $escape $javaExe)</executable>
+  <arguments>$(& $escape ($arguments -join ' '))</arguments>
+  <workingdirectory>$(& $escape $server)</workingdirectory>
+  <logpath>$(& $escape $logs)</logpath>
+  <log mode="roll-by-size"><sizeThreshold>10240</sizeThreshold><keepFiles>5</keepFiles></log>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <stoptimeout>120 sec</stoptimeout>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="120 sec"/>
+  <onfailure action="none"/>
+</service>
+"@
+[xml]$serviceXml | Out-Null
+
+$inputs = 'server.json', 'server.lock.json', 'config/server.properties', 'config/discord-mc-chat.json', 'config/players.txt', 'scripts/Deploy.ps1' |
+  ForEach-Object { (Get-FileHash (Join-Path $repo $_) -Algorithm SHA256).Hash }
+$datapacks = Join-Path $repo 'config' 'datapacks'
+$inputs += Get-ChildItem $datapacks -File -Recurse | Sort-Object FullName | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash }
+$fingerprint = ($inputs + "discord=$discord") -join "`n"
+
+if ($DryRun) {
+  Write-Host "Verified $($mods.Count) mods, Java, Fabric and WinSW; configuration renders. Nothing was deployed."
+  return
+}
+
+# --- Decide whether there is anything to do
+if (-not $IsWindows) { throw 'Deploying needs Windows; use -DryRun elsewhere' }
+$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run this elevated' }
+
+$maintenance = Enter-Maintenance ([TimeSpan]::FromMinutes(30))
+if (-not $maintenance) { throw 'A backup is still running after 30 minutes' }
+try {
+  $service = Get-Service $serviceName -ErrorAction SilentlyContinue
+  $running = $service -and $service.Status -eq 'Running'
+  $deployed = (Test-Path $fingerprintPath) ? (Get-Content $fingerprintPath -Raw).Trim() : ''
+  if ($running -and -not $passwordChanged -and -not $discordChanged -and -not $ImportPlayersFrom -and $deployed -eq $fingerprint) {
+    Write-Host 'Already up to date'
+    return
+  }
+
+  if (-not $running) {
+    $freeGB = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
+    # Java needs memory beyond its heap, and the host must keep some for itself
+    $neededGB = $heapGB + 2.5
+    if ($freeGB -lt $neededGB) { Write-Warning ('Only {0:n1} GB RAM free, about {1:n1} GB needed. Deploying anyway; expect paging.' -f $freeGB, $neededGB) }
+    if (Get-NetTCPConnection -State Listen -LocalPort 25565, 25575 -ErrorAction SilentlyContinue) { throw 'Port 25565 or 25575 is already in use' }
+  }
+
+  # --- Back up, then stop
+  if (Test-Path (Join-Path $server $properties['level-name'])) {
+    & (Join-Path $PSScriptRoot 'Backup.ps1') -Root $Root -Tag 'pre-deploy'
+  }
+  if ($running) {
+    try {
+      Invoke-Rcon 'say Server restarts for an update in 30 seconds' $oldPassword | Out-Null
+      Start-Sleep 30
+      Invoke-Rcon 'save-all flush' $oldPassword | Out-Null
+    } catch { Write-Warning "Could not warn players: $($_.Exception.Message)" }
+  }
+  if ($service) {
+    Stop-Service $serviceName
+    (Get-Service $serviceName).WaitForStatus('Stopped', [TimeSpan]::FromMinutes(3))
+  }
+
+  # From here until the end the deployment is incomplete, so a failed run is never taken for up to date
+  Remove-Item $fingerprintPath -ErrorAction SilentlyContinue
+
+  # --- Install files
+  if (-not (Test-Path $javaExe)) {
+    $unpacked = Join-Path $Root 'java' 'unpack'
+    Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
+    Expand-Archive $javaZip $unpacked
+    Move-Item (Get-ChildItem $unpacked -Directory | Select-Object -First 1).FullName $javaHome
+    Remove-Item $unpacked -Recurse -Force
+  }
+  Copy-Item $serverJar (Join-Path $server 'fabric-server.jar') -Force
+  $modsDir = Join-Path $server 'mods'
+  New-Item -ItemType Directory $modsDir -Force | Out-Null
+  # Only jars are managed; mods may keep data in this folder
+  Get-ChildItem $modsDir -File -Filter *.jar | Remove-Item -Force
+  Copy-Item -LiteralPath $mods $modsDir
+  Set-Content (Join-Path $server 'eula.txt') 'eula=true'
+  $worldDatapacks = Join-Path $server $properties['level-name'] 'datapacks'
+  New-Item -ItemType Directory $worldDatapacks -Force | Out-Null
+  Copy-Item (Join-Path $datapacks '*') $worldDatapacks -Recurse -Force
+
+  if ($ImportPlayersFrom) {
+    foreach ($name in 'whitelist.json', 'ops.json', 'banned-players.json', 'banned-ips.json') {
+      $source = Join-Path $ImportPlayersFrom $name
+      $target = Join-Path $server $name
+      if (-not (Test-Path $source)) { Write-Host "$name not found in the old server"; continue }
+      # A new server writes these files as empty lists
+      if ((Test-Path $target) -and (Get-Content $target -Raw).Trim() -notmatch '^\[\s*\]$') { Write-Host "$name already has entries; kept"; continue }
+      Copy-Item $source $target -Force
+      Write-Host "$name imported"
+    }
+  }
+
+  Copy-Item $winsw (Join-Path $serviceDir "$serviceName.exe") -Force
+  Set-Content (Join-Path $serviceDir "$serviceName.xml") $serviceXml
+  if (-not $service) {
+    Invoke-Native { & (Join-Path $serviceDir "$serviceName.exe") install }
+  }
+  # A virtual account: no password, no rights beyond the ones granted here
+  Invoke-Native { sc.exe config $serviceName obj= $account | Out-Null }
+
+  # --- Permissions: the server folder holds the RCON password, so ordinary users cannot read it
+  Invoke-Native { icacls $Root /grant "${account}:(OI)(CI)RX" /Q | Out-Null }
+  Invoke-Native { icacls $logs /grant "${account}:(OI)(CI)M" /Q | Out-Null }
+  Invoke-Native { icacls $server /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' "${account}:(OI)(CI)M" /Q | Out-Null }
+  Set-Content $propertiesPath $propertiesText
+  if ($discord) {
+    New-Item -ItemType Directory (Split-Path $discordPath) -Force | Out-Null
+    $discordConfig | ConvertTo-Json -Depth 10 | Set-Content $discordPath
+  }
+
+  # --- Firewall: RCON and BlueMap are for this machine only. Block rules win over older allow rules.
+  $rules = @(
+    @{ Name = 'minecraft-java'; Action = 'Allow'; Protocol = 'TCP'; LocalPort = 25565 }
+    @{ Name = 'minecraft-bedrock'; Action = 'Allow'; Protocol = 'UDP'; LocalPort = 19132 }
+    @{ Name = 'minecraft-rcon-block'; Action = 'Block'; Protocol = 'TCP'; LocalPort = 25575 }
+    @{ Name = 'minecraft-bluemap-block'; Action = 'Block'; Protocol = 'TCP'; LocalPort = 8100 }
+  )
+  foreach ($rule in $rules) {
+    if (-not (Get-NetFirewallRule -Name $rule.Name -ErrorAction SilentlyContinue)) {
+      New-NetFirewallRule @rule -DisplayName $rule.Name -Direction Inbound | Out-Null
+    }
+  }
+
+  # --- Start and wait until the server answers
+  Start-Service $serviceName
+  $deadline = (Get-Date).AddMinutes(8)
+  while ($true) {
+    Start-Sleep 5
+    try { Invoke-Rcon 'list' $env:RCON_PASSWORD | Out-Null; break } catch {
+      # Logs contain player names, so they are not copied into the workflow output
+      if ((Get-Service $serviceName).Status -eq 'Stopped') { throw "The server stopped during startup; see $server\logs\latest.log" }
+      if ((Get-Date) -gt $deadline) { throw "The server did not answer within 8 minutes; see $server\logs\latest.log" }
+    }
+  }
+  if ($manifest.commandsAfterStart) { Invoke-Rcon $manifest.commandsAfterStart $env:RCON_PASSWORD | Out-Null }
+  & (Join-Path $PSScriptRoot 'Set-Players.ps1') -Root $Root
+  Set-Content $fingerprintPath $fingerprint
+  Write-Host "Minecraft $($manifest.minecraft) is running with $($mods.Count) mods"
+} finally {
+  $maintenance.ReleaseMutex()
+  $maintenance.Dispose()
+}

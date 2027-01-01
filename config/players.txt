@@ -1,0 +1,2 @@
+# One player per line: name, tab, status. Status is op, joined or banned. Applied on every deploy.
+# Removing a line changes nothing on the server; see README.md for taking rights away.

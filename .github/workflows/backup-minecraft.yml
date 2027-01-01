@@ -1,0 +1,28 @@
+name: Back up Minecraft server
+
+on:
+  schedule:
+    # Cron is UTC: this covers 01:00 to 05:45 in Berlin in winter and to 06:45 in summer.
+    # Each run is a short check; Backup.ps1 backs up once a night, when nobody is online or from 05:00 on.
+    - cron: '*/15 23,0-4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minecraft-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: hetzner2
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Back up
+        shell: pwsh
+        env:
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          NIGHTLY: ${{ github.event_name == 'schedule' }}
+        run: ./scripts/Backup.ps1 -Nightly:($env:NIGHTLY -eq 'true')

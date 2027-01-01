@@ -1,0 +1,7 @@
+# Player data and secrets never belong in this repository
+whitelist.json
+ops.json
+banned-*.json
+usercache.json
+*.jar
+.DS_Store

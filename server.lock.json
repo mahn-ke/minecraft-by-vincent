@@ -1,0 +1,150 @@
+{
+  "java": {
+    "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip",
+    "filename": "OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip",
+    "algorithm": "SHA256",
+    "hash": "3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25"
+  },
+  "server": {
+    "url": "https://meta.fabricmc.net/v2/versions/loader/26.4.1/0.20.1/2.0.1/server/jar",
+    "filename": "fabric-server-26.4.1-0.20.1-2.0.1.jar",
+    "algorithm": "SHA256",
+    "hash": "4915a5af8af1ee618b7a7efc7d8cb9fb123fa1675e5cc77faea2876d362903ed"
+  },
+  "winsw": {
+    "url": "https://github.com/winsw/winsw/releases/download/v2.15.0/WinSW-x64.exe",
+    "filename": "winsw-v2.15.0.exe",
+    "algorithm": "SHA256",
+    "hash": "224bc2a25e9a7897cd465fa77e1e042d8fe317e48ab45c6f8ae1f15452f8f99a"
+  },
+  "mods": [
+    {
+      "slug": "fabric-api",
+      "version": "0.170.1+26.4.1",
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/PBs6hru1/fabric-api-0.170.1%2B26.4.1.jar",
+      "filename": "fabric-api-0.170.1+26.4.1.jar",
+      "algorithm": "SHA512",
+      "hash": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4"
+    },
+    {
+      "slug": "fabric-language-kotlin",
+      "version": "1.14.4+kotlin.2.5.0",
+      "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
+      "filename": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+      "algorithm": "SHA512",
+      "hash": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7"
+    },
+    {
+      "slug": "polymer",
+      "version": "0.19.1+26.4.1",
+      "url": "https://cdn.modrinth.com/data/xGdtZczs/versions/OquOpVc8/polymer-bundled-0.19.1%2B26.4.1.jar",
+      "filename": "polymer-bundled-0.19.1+26.4.1.jar",
+      "algorithm": "SHA512",
+      "hash": "7e61f6bb7bfa8c02de8d23485debdb1943c5899dbff00ba471c076a71187bc70cd7caf94e86c4d445380a7ab72f477e8eb0f715f8fecf6c0f630c8de1234db0f"
+    },
+    {
+      "slug": "luckperms",
+      "version": "v5.5.98-fabric",
+      "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/gErlpuEF/LuckPerms-Fabric-5.5.98.jar",
+      "filename": "LuckPerms-Fabric-5.5.98.jar",
+      "algorithm": "SHA512",
+      "hash": "9eb2128ae3fc8ec4224f978b49925744c938fa3570c81e9df11edd3f0e1b61eed740f1971f9b9bd898ed0db88e63a251c690d48935d68459e3a75f70f28a62e7"
+    },
+    {
+      "slug": "ledger",
+      "version": "1.3.26",
+      "url": "https://cdn.modrinth.com/data/LVN9ygNV/versions/X7HzR59t/ledger-1.3.26.jar",
+      "filename": "ledger-1.3.26.jar",
+      "algorithm": "SHA512",
+      "hash": "586abaa758961d651efc164688c2bc67e2f115b5f611b4b7f58d0f90cf604e0b77b3c11b63d0b511133ba14dd97fdb9d9fba7388343c6c2c95bbd9a3890029c7"
+    },
+    {
+      "slug": "universal-graves",
+      "version": "3.14.1+26.4.1",
+      "url": "https://cdn.modrinth.com/data/yn9u3ypm/versions/PNVLlaQv/graves-3.14.1%2B26.4.1.jar",
+      "filename": "graves-3.14.1+26.4.1.jar",
+      "algorithm": "SHA512",
+      "hash": "e1992b11fe2f77ac585974cf43888d58b4f389408ecad3c52ae5212487392f8973610953e4379f9d4704eb7a92103ee926e9bb87c828cb64a95649f5f6b09f83"
+    },
+    {
+      "slug": "sleep",
+      "version": "v4.5.2+mod",
+      "url": "https://cdn.modrinth.com/data/WTzuSu8P/versions/vYxwu1CD/sleep-v4.5.2.jar",
+      "filename": "sleep-v4.5.2.jar",
+      "algorithm": "SHA512",
+      "hash": "675ed787c4f839fe42f10b1a4b34aec80e92ea6e80b16bf73e45c1204453f019a54583273e078a18c1f4d1c51436c8985283ee159f6982085b0fe154c48e23dc"
+    },
+    {
+      "slug": "discord-mc-chat",
+      "version": "2.7.1-compat.4",
+      "url": "https://cdn.modrinth.com/data/D0sHdnXY/versions/xgR3xGQw/Discord-MC-Chat-2.7.1.jar",
+      "filename": "Discord-MC-Chat-2.7.1.jar",
+      "algorithm": "SHA512",
+      "hash": "bfee29e9c5ec38383d1f7c09e1dc6cdb1b782fd2e0e074f73aeea20464e99eed5312453816e23c6993ef33d511782918837498de186a8bd876c8125538ab3cd6"
+    },
+    {
+      "slug": "huskhomes",
+      "version": "4.11.2-deda09a",
+      "url": "https://cdn.modrinth.com/data/J6U9o3JG/versions/tACc4A9E/HuskHomes-Fabric-4.11.2-deda09a%2Bmc.26.4.1.jar",
+      "filename": "HuskHomes-Fabric-4.11.2-deda09a+mc.26.4.1.jar",
+      "algorithm": "SHA512",
+      "hash": "9e62bfbd717b5888f3b8309c5eaba52a4e7794211b1187c4f299a10ff8ba13ab299299b5bc625edd27db77763196dfe9569294d711a81c7a174686c0f2fe38ca"
+    },
+    {
+      "slug": "worldedit",
+      "version": "7.4.7-beta-01",
+      "url": "https://cdn.modrinth.com/data/1u6JkXh5/versions/Fgorsc3u/worldedit-mod-7.4.7-beta-01.jar",
+      "filename": "worldedit-mod-7.4.7-beta-01.jar",
+      "algorithm": "SHA512",
+      "hash": "f7c8faf714137169540b0df4e81c8fa4b2220e8836de57649e4b50e6d308534b809f79225bacbf98685d1ca15997d0309d2a82c8c11cc064a7e0e2968a61bd3e"
+    },
+    {
+      "slug": "invview",
+      "version": "1.4.23-26.4+",
+      "url": "https://cdn.modrinth.com/data/jrDKjZP7/versions/QbVdAhjA/InvView-1.4.23-26.4%2B.jar",
+      "filename": "InvView-1.4.23-26.4+.jar",
+      "algorithm": "SHA512",
+      "hash": "eaf8f09cb0453e3848b09655e96b27a78d1b29ee8f7d9fd77061af51b3831b2eeb0a735808c1d4a2495a22bf27f25c50418c97f90d946e25f28a973e68c071c3"
+    },
+    {
+      "slug": "leaves-us-in-peace",
+      "version": "1.15.1+MC26.4.x",
+      "url": "https://cdn.modrinth.com/data/IIpWIe1o/versions/pLaKb5dK/leaves_us_in_peace-1.15.1%2BMC26.4.x.jar",
+      "filename": "leaves_us_in_peace-1.15.1+MC26.4.x.jar",
+      "algorithm": "SHA512",
+      "hash": "958bec561735d8398ab5a72f23935d85b6fc1cad6c048491f88454572698793ba2c952d147c1faa443dd7332dde7dbd9c3c0afc6fd4b7205f8f3bf0795e02e6e"
+    },
+    {
+      "slug": "chunky",
+      "version": "1.5.123",
+      "url": "https://cdn.modrinth.com/data/fALzjamp/versions/bxJB76HB/Chunky-Fabric-1.5.123.jar",
+      "filename": "Chunky-Fabric-1.5.123.jar",
+      "algorithm": "SHA512",
+      "hash": "adb09d4569c920da284b905524ea04b0934d46ef7f24cbe2cf8a6cf0dd9baf104d2ecbe20f1f3d1f691a9bf1fd37e92d2294b95aa9644c404296bfbd2e1ef470"
+    },
+    {
+      "slug": "bluemap",
+      "version": "5.31-fabric",
+      "url": "https://cdn.modrinth.com/data/swbUV1cr/versions/kqgYaLXz/bluemap-5.31-fabric.jar",
+      "filename": "bluemap-5.31-fabric.jar",
+      "algorithm": "SHA512",
+      "hash": "a2960a4a127362665693cc9ab553ce06ef198ed5c4384c0421f4642850a493ab06d378a86071211e709b5a99c7554ece0477a8ce0a65707ef65da084cc9bb410"
+    },
+    {
+      "slug": "spark",
+      "version": "1.10.203-fabric",
+      "url": "https://cdn.modrinth.com/data/l6YH9Als/versions/oFdLOql0/spark-1.10.203-fabric.jar",
+      "filename": "spark-1.10.203-fabric.jar",
+      "algorithm": "SHA512",
+      "hash": "c30c03a97c2ddb2d7fda467d3f74f200477491fd031f047eebc1263cc4482b55b15e16a14312e38a693e14333f1e118ad3083e00134967537f1bb6c000e845d7"
+    },
+    {
+      "slug": "geyser",
+      "version": "2.13.0-b1361",
+      "url": "https://cdn.modrinth.com/data/wKkoqHrH/versions/bnPtRElx/Geyser-Fabric-2.13.0-b1361.jar",
+      "filename": "Geyser-Fabric-2.13.0-b1361.jar",
+      "algorithm": "SHA512",
+      "hash": "e4d5f20fb2c1330aa5643ff289350d2d3cde5380b0e77cca63278b2273f9a3d4c03d9563e0057ef709ea175c8963f57489c403c7c234a09bbd16fff0e503c3a7"
+    }
+  ]
+}

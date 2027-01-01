@@ -1,0 +1,36 @@
+name: Deploy Minecraft server
+
+# Never add pull_request here: this runs as an administrator on hetzner2
+on:
+  push:
+    branches: [main]
+    paths: ['server.json', 'server.lock.json', 'config/**', 'scripts/**', '.github/workflows/deploy-minecraft.yml']
+  workflow_dispatch:
+    inputs:
+      import_players_from:
+        description: Folder on hetzner2 of an older server whose allowlist, ops and bans are copied once
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minecraft-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: hetzner2
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy
+        shell: pwsh
+        env:
+          RCON_PASSWORD: ${{ secrets.RCON_PASSWORD }}
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
+          IMPORT_PLAYERS_FROM: ${{ inputs.import_players_from }}
+        run: ./scripts/Deploy.ps1 -ImportPlayersFrom $env:IMPORT_PLAYERS_FROM
