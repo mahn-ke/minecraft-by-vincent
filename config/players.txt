@@ -1,3 +1,13 @@
 # One player per line: name, tab, status. Status is op, joined or banned. Applied on every deploy.
 # Removing a line changes nothing on the server; see README.md for taking rights away.
-ViMaSter	op
+BetaByte	        joined
+Circle_of_LIFE	    banned
+J0ghii	            joined
+K0rtax	            joined
+KittyScan01	        banned
+kittyscanarchive	banned
+KittyScanNya	    banned
+matscan	            banned
+NDH6	            banned
+SarahSarah16	    joined
+ViMaSter	        op
