@@ -210,6 +210,8 @@ try {
   $rules = @(
     @{ Name = 'minecraft-java'; Action = 'Allow'; Protocol = 'TCP'; LocalPort = 25565 }
     @{ Name = 'minecraft-bedrock'; Action = 'Allow'; Protocol = 'UDP'; LocalPort = 19132 }
+    # Bedrock clients first find the server over TCP (Geyser's built-in signaling), then play over UDP
+    @{ Name = 'minecraft-bedrock-signaling'; Action = 'Allow'; Protocol = 'TCP'; LocalPort = 19132 }
     @{ Name = 'minecraft-rcon-block'; Action = 'Block'; Protocol = 'TCP'; LocalPort = 25575 }
     @{ Name = 'minecraft-bluemap-block'; Action = 'Block'; Protocol = 'TCP'; LocalPort = 8100 }
   )
