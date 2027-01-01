@@ -102,7 +102,7 @@ $serviceXml = @"
 "@
 [xml]$serviceXml | Out-Null
 
-$inputs = 'server.json', 'server.lock.json', 'config/server.properties', 'config/server-icon.png', 'config/discord-mc-chat.json', 'config/players.txt', 'scripts/Deploy.ps1' |
+$inputs = 'server.json', 'server.lock.json', 'config/server.properties', 'config/server-icon.png', 'config/discord-mc-chat.json', 'config/journeymap-server.json', 'config/players.txt', 'scripts/Deploy.ps1' |
   ForEach-Object { (Get-FileHash (Join-Path $repo $_) -Algorithm SHA256).Hash }
 $datapacks = Join-Path $repo 'config' 'datapacks'
 $inputs += Get-ChildItem $datapacks -File -Recurse | Sort-Object FullName | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash }
@@ -183,6 +183,9 @@ try {
   Copy-Item -LiteralPath $mods $modsDir
   Set-Content (Join-Path $server 'eula.txt') 'eula=true'
   Copy-Item (Join-Path $repo 'config' 'server-icon.png') $server -Force
+  # Without this file JourneyMap makes an account unknown to us one of its admins
+  New-Item -ItemType Directory (Join-Path $server 'config') -Force | Out-Null
+  Copy-Item (Join-Path $repo 'config' 'journeymap-server.json') (Join-Path $server 'config') -Force
   $worldDatapacks = Join-Path $server $properties['level-name'] 'datapacks'
   New-Item -ItemType Directory $worldDatapacks -Force | Out-Null
   Copy-Item (Join-Path $datapacks '*') $worldDatapacks -Recurse -Force

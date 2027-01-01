@@ -131,6 +131,14 @@
       "hash": "a2960a4a127362665693cc9ab553ce06ef198ed5c4384c0421f4642850a493ab06d378a86071211e709b5a99c7554ece0477a8ce0a65707ef65da084cc9bb410"
     },
     {
+      "slug": "journeymap",
+      "version": "26.4.1-6.0.13+fabric",
+      "url": "https://cdn.modrinth.com/data/lfHFW1mp/versions/6FNdRTfu/journeymap-fabric-26.4.1-6.0.13.jar",
+      "filename": "journeymap-fabric-26.4.1-6.0.13.jar",
+      "algorithm": "SHA512",
+      "hash": "57427a042011c898149a8ba644527862d372ca644fbb539a9c9e08c91e8d008c82fff9648f9bb18fb9f4a59957d54f7e8bf3e3dd849f1c80c730e07c42b34907"
+    },
+    {
       "slug": "spark",
       "version": "1.10.203-fabric",
       "url": "https://cdn.modrinth.com/data/l6YH9Als/versions/oFdLOql0/spark-1.10.203-fabric.jar",

@@ -27,6 +27,7 @@
     { "slug": "leaves-us-in-peace", "version": "1.15.1+MC26.4.x" },
     { "slug": "chunky", "version": "1.5.123" },
     { "slug": "bluemap", "version": "5.31-fabric" },
+    { "slug": "journeymap", "version": "26.4.1-6.0.13+fabric" },
     { "slug": "spark", "version": "1.10.203-fabric" },
     { "slug": "geyser", "version": "2.13.0-b1361", "channel": "beta" }
   ]

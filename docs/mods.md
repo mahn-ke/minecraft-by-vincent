@@ -14,6 +14,7 @@ Checked on 2027-01-01 against Minecraft 26.4.1, using the plugin folders of the 
 | InvView | Lets admins view player inventories | InvSee++ | yes |
 | Leaves Us In Peace | Leaves decay faster after felling a tree | fast-leaf-decay | yes |
 | BlueMap | 3D web map on port 8100 | BlueMap | yes |
+| JourneyMap | Gives each world an ID, so players' JourneyMap keeps a separate map per world; players don't need it | | |
 | Geyser (beta) | Lets Bedrock players join | Geyser | yes |
 | Chunky | Generates chunks in advance | Chunky | no, last on 1.21.10 |
 | HuskHomes (alpha) | Homes, warps and teleports | Nucleus (Galacticraft) | no |
