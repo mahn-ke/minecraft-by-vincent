@@ -66,6 +66,6 @@ Removing a line takes nothing away. Use `deop NAME` and `lp user NAME parent rem
 
 ## Set up by hand once
 
-- **Discord chat** is off until the Actions secrets `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID` both exist; the next deploy then installs the mod. Its other settings are in `config/discord-mc-chat.json`.
+- **Discord chat** is off until the Actions secret `DISCORD_BOT_TOKEN` exists. Then run the workflow "Deploy Minecraft server", which installs the mod. The channel and the other settings are in `config/discord-mc-chat.json`.
 - **BlueMap** asks you to accept its resource download in its config. It serves the map on port 8100.
 - **LuckPerms:** deploying creates the groups `member` and `admin`. `member` starts without extra permissions, so members get what each mod allows everyone.

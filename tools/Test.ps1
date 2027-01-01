@@ -59,7 +59,7 @@ try {
   (Get-Content $manifestPath -Raw) -replace '"eula": false', '"eula": true' | Set-Content $manifestPath
   $env:RCON_PASSWORD = 'exampleExample123'
   foreach ($value in '', 'example') {
-    $env:DISCORD_BOT_TOKEN = $env:DISCORD_CHANNEL_ID = $value
+    $env:DISCORD_BOT_TOKEN = $value
     & (Join-Path $work 'scripts' 'Deploy.ps1') -Root (Join-Path $work 'root') -DryRun
   }
 } finally {

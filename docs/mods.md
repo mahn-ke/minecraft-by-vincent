@@ -9,7 +9,7 @@ Checked on 2027-01-01 against Minecraft 26.4.1, using the plugin folders of the 
 | Ledger | Logs block changes and rolls back griefing | CoreProtect | no, last on 26.1.2 |
 | Universal Graves | Keeps your items in a grave when you die | GravesX, Graves | yes |
 | Sleep | One sleeping player skips the night | OnePlayerSleep | yes |
-| Discord-MC-Chat | Links game chat and Discord; off until its secrets exist | DiscordSRV | yes |
+| Discord-MC-Chat | Links game chat and Discord; off until its secret exists | DiscordSRV | yes |
 | WorldEdit (beta) | Edits large areas at once | WorldEdit | yes |
 | InvView | Lets admins view player inventories | InvSee++ | yes |
 | Leaves Us In Peace | Leaves decay faster after felling a tree | fast-leaf-decay | yes |

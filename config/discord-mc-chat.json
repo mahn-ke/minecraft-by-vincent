@@ -6,7 +6,7 @@
     "botPlayingActivity": "Minecraft (%onlinePlayerCount%/%maxPlayerCount%)",
     "botListeningActivity": "",
     "useWebhook": true,
-    "channelId": "",
+    "channelId": "1518259641895751732",
     "consoleLogChannelId": "",
     "updateNotificationChannelId": "",
     "serverStatusVoiceChannelId": "",

@@ -31,6 +31,5 @@ jobs:
           RCON_PASSWORD: ${{ secrets.RCON_PASSWORD }}
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           IMPORT_PLAYERS_FROM: ${{ inputs.import_players_from }}
         run: ./scripts/Deploy.ps1 -ImportPlayersFrom $env:IMPORT_PLAYERS_FROM

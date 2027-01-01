@@ -56,8 +56,8 @@ $javaZip = Get-Locked $lock.java
 $serverJar = Get-Locked $lock.server
 $winsw = Get-Locked $lock.winsw
 # Discord-MC-Chat shuts the server down when it has no bot token, so it is only installed with one
-$discord = [bool]($env:DISCORD_BOT_TOKEN -and $env:DISCORD_CHANNEL_ID)
-if (-not $discord) { Write-Host 'Discord chat is off: DISCORD_BOT_TOKEN and DISCORD_CHANNEL_ID are not both set' }
+$discord = [bool]$env:DISCORD_BOT_TOKEN
+if (-not $discord) { Write-Host 'Discord chat is off: DISCORD_BOT_TOKEN is not set' }
 $mods = @($lock.mods | Where-Object { $discord -or $_.slug -ne 'discord-mc-chat' } | ForEach-Object { Get-Locked $_ })
 
 # --- Render configuration
@@ -74,9 +74,8 @@ $discordChanged = $false
 if ($discord) {
   $discordConfig = Get-Content (Join-Path $repo 'config' 'discord-mc-chat.json') -Raw | ConvertFrom-Json
   $discordConfig.generic.botToken = $env:DISCORD_BOT_TOKEN
-  $discordConfig.generic.channelId = $env:DISCORD_CHANNEL_ID
   $current = (Test-Path $discordPath) ? (Get-Content $discordPath -Raw | ConvertFrom-Json).generic : $null
-  $discordChanged = $current.botToken -cne $env:DISCORD_BOT_TOKEN -or $current.channelId -cne $env:DISCORD_CHANNEL_ID
+  $discordChanged = $current.botToken -cne $env:DISCORD_BOT_TOKEN
 }
 
 $javaExe = Join-Path $javaHome 'bin' 'java.exe'
@@ -103,7 +102,7 @@ $serviceXml = @"
 "@
 [xml]$serviceXml | Out-Null
 
-$inputs = 'server.json', 'server.lock.json', 'config/server.properties', 'config/discord-mc-chat.json', 'config/players.txt', 'scripts/Deploy.ps1' |
+$inputs = 'server.json', 'server.lock.json', 'config/server.properties', 'config/server-icon.png', 'config/discord-mc-chat.json', 'config/players.txt', 'scripts/Deploy.ps1' |
   ForEach-Object { (Get-FileHash (Join-Path $repo $_) -Algorithm SHA256).Hash }
 $datapacks = Join-Path $repo 'config' 'datapacks'
 $inputs += Get-ChildItem $datapacks -File -Recurse | Sort-Object FullName | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash }
@@ -172,6 +171,7 @@ try {
   Get-ChildItem $modsDir -File -Filter *.jar | Remove-Item -Force
   Copy-Item -LiteralPath $mods $modsDir
   Set-Content (Join-Path $server 'eula.txt') 'eula=true'
+  Copy-Item (Join-Path $repo 'config' 'server-icon.png') $server -Force
   $worldDatapacks = Join-Path $server $properties['level-name'] 'datapacks'
   New-Item -ItemType Directory $worldDatapacks -Force | Out-Null
   Copy-Item (Join-Path $datapacks '*') $worldDatapacks -Recurse -Force
