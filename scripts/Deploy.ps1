@@ -70,7 +70,7 @@ $propertiesText = ($properties.GetEnumerator() | ForEach-Object { "$($_.Key)=$($
 if (-not $env:DISCORD_BOT_TOKEN) { Write-Host 'Discord chat is off: DISCORD_BOT_TOKEN is not set' }
 elseif ($env:DISCORD_BOT_TOKEN -notmatch '^[\w.-]+$') { throw 'DISCORD_BOT_TOKEN contains characters no Discord token has' }
 $discordText = Get-Content (Join-Path $repo 'config' 'simple-discord-link.toml') -Raw
-$discordChannels = [regex]::Matches($discordText, 'ChannelID = "(\d+)"') | ForEach-Object { $_.Groups[1].Value }
+$discordChannels = [regex]::Matches($discordText, 'ChannelID = "(\d{5,})"') | ForEach-Object { $_.Groups[1].Value }
 $discordText = $discordText.Replace('botToken = ""', "botToken = `"$env:DISCORD_BOT_TOKEN`"")
 
 $javaExe = Join-Path $javaHome 'bin' 'java.exe'
@@ -118,7 +118,10 @@ if ($env:DISCORD_BOT_TOKEN) {
       $response = Invoke-WebRequest "https://discord.com/api/v10/channels/$channel" -Headers @{ Authorization = "Bot $env:DISCORD_BOT_TOKEN" } -UserAgent 'DiscordBot (https://discord.com, 1.0)' -SkipHttpErrorCheck -TimeoutSec 30
       $problem = switch ([int]$response.StatusCode) {
         200 { '' }
-        401 { 'Discord rejects DISCORD_BOT_TOKEN' }
+        401 {
+          if ($env:DISCORD_BOT_TOKEN -match '^[\w-]+\.[\w-]+\.[\w-]+$') { 'Discord rejects DISCORD_BOT_TOKEN: it was mistyped or has been reset since' }
+          else { 'DISCORD_BOT_TOKEN is not a bot token, which has three parts separated by dots' }
+        }
         403 { "the bot may not see channel $channel" }
         404 { "channel $channel does not exist" }
         default { "Discord answered $_ for channel $channel" }
