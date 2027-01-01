@@ -32,7 +32,7 @@
     "whitelistRequiresAdmin": true,
     "notifyUpdates": true,
     "mentionAdminsForUpdates": true,
-    "updateChannelTopic": true,
+    "updateChannelTopic": false,
     "channelUpdateInterval": 600000,
     "shutdownImmediately": false,
     "excludedCommands": [

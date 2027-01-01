@@ -115,6 +115,17 @@ if ($DryRun) {
 
 # --- Decide whether there is anything to do
 if (-not $IsWindows) { throw 'Deploying needs Windows; use -DryRun elsewhere' }
+if ($discord) {
+  # Discord-MC-Chat ends the whole server when its token is wrong or it cannot list the channel's webhooks
+  $response = Invoke-WebRequest "https://discord.com/api/v10/channels/$($discordConfig.generic.channelId)/webhooks" -Headers @{ Authorization = "Bot $env:DISCORD_BOT_TOKEN" } -UserAgent 'DiscordBot (https://discord.com, 1.0)' -SkipHttpErrorCheck -TimeoutSec 30
+  switch ([int]$response.StatusCode) {
+    200 { Write-Host 'Discord accepts the bot and its webhook permission' }
+    401 { throw 'Discord rejects DISCORD_BOT_TOKEN. Nothing was changed.' }
+    403 { throw 'The Discord bot needs "View Channel" and "Manage Webhooks" in the chat channel. Nothing was changed.' }
+    404 { throw 'Discord does not know the channelId in config/discord-mc-chat.json. Nothing was changed.' }
+    default { throw "Discord answered $_ to the permission check. Nothing was changed." }
+  }
+}
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run this elevated' }
 
