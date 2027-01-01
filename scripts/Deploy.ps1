@@ -144,8 +144,8 @@ try {
   }
   if ($running) {
     try {
-      Invoke-Rcon 'say Server restarts for an update in 30 seconds' $oldPassword | Out-Null
-      Start-Sleep 30
+      $countdown = Wait-RestartCountdown $oldPassword @(Read-PlayerFile (Join-Path $server 'ops.json')).name
+      Write-Host "Restart countdown: $countdown"
       Invoke-Rcon 'save-all flush' $oldPassword | Out-Null
     } catch { Write-Warning "Could not warn players: $($_.Exception.Message)" }
   }

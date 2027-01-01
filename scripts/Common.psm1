@@ -66,6 +66,40 @@ function Get-BackupDecision([datetime]$UtcNow, [string]$LastBackupDate, $Players
   [pscustomobject]@{ Action = $action; Date = $date }
 }
 
+# Warns players before a restart and waits. Admins who are online get a private message with the command that
+# skips the wait. Returns how it ended: Empty (nobody online), Skipped or Elapsed.
+function Wait-RestartCountdown([string]$Password, [string[]]$Admin, [int]$Port = 25575, [int]$Seconds = 60) {
+  $reply = Invoke-Rcon 'list' $Password $Port
+  if ((Get-PlayerCount $reply) -eq 0) { return 'Empty' }
+  Invoke-Rcon 'scoreboard objectives add restart dummy', 'scoreboard players set #now restart 0' $Password $Port | Out-Null
+
+  $online = ($reply -replace '^[^:]*:', '') -split ',' | ForEach-Object Trim
+  $skip = '/function players:restart_now'
+  $message = ConvertTo-Json -Compress -Depth 5 @{
+    text        = "Only admins see this: to restart right away, click here or run $skip"
+    color       = 'gold'
+    click_event = @{ action = 'run_command'; command = $skip }
+  }
+  $whispers = @($Admin | Where-Object { $_ -in $online } | ForEach-Object { "tellraw $_ $message" })
+
+  $timer = [Diagnostics.Stopwatch]::StartNew()
+  foreach ($mark in @($Seconds) + @(15, 5, 4, 3, 2, 1 | Where-Object { $_ -lt $Seconds }) + 0) {
+    while ($timer.Elapsed.TotalSeconds -lt $Seconds - $mark) {
+      if ((Invoke-Rcon 'scoreboard players get #now restart' $Password $Port) -match 'has 1 ') {
+        Invoke-Rcon 'say An admin skipped the countdown. Server restarts now' $Password $Port | Out-Null
+        return 'Skipped'
+      }
+      $left = $Seconds - $mark - $timer.Elapsed.TotalSeconds
+      if ($left -gt 0) { Start-Sleep -Milliseconds ([int][Math]::Min(500, $left * 1000)) }
+    }
+    if ($mark) {
+      Invoke-Rcon "say Server restarts for an update in $mark second$($mark -eq 1 ? '' : 's')" $Password $Port | Out-Null
+      if ($mark -eq $Seconds -and $whispers) { Invoke-Rcon $whispers $Password $Port | Out-Null }
+    }
+  }
+  'Elapsed'
+}
+
 # Keeps deploys and backups apart. Nested use in one process is fine.
 function Enter-Maintenance([timespan]$Wait) {
   $mutex = [Threading.Mutex]::new($false, 'Global\minecraft-maintenance')
@@ -100,4 +134,4 @@ function Get-RoleCommands([string]$Server) {
   }
 }
 
-Export-ModuleMember -Function Read-PlayerList, Read-PlayerFile, Get-RoleCommands, Read-ServerProperties, Invoke-Rcon, Invoke-Native, Get-PlayerCount, Get-BackupDecision, Enter-Maintenance
+Export-ModuleMember -Function Wait-RestartCountdown, Read-PlayerList, Read-PlayerFile, Get-RoleCommands, Read-ServerProperties, Invoke-Rcon, Invoke-Native, Get-PlayerCount, Get-BackupDecision, Enter-Maintenance

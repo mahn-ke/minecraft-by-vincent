@@ -31,7 +31,9 @@ node tools/lock.mjs --update   # move all mods to their newest build
 pwsh tools/Test.ps1            # what CI checks
 ```
 
-Merging to `main` deploys. Renovate does not read `server.json` yet.
+Merging to `main` deploys. If anyone is online, a restart is announced 60 seconds ahead and again at 15 and from 5 to 1. Admins who are online get a private message: `/function players:restart_now` skips the wait.
+
+Renovate does not read `server.json` yet.
 
 Reverting a commit brings back old mods, but not the old world. Going back to an older Minecraft version also needs the `pre-deploy` snapshot from restic.
 
