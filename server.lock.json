@@ -75,12 +75,20 @@
       "hash": "675ed787c4f839fe42f10b1a4b34aec80e92ea6e80b16bf73e45c1204453f019a54583273e078a18c1f4d1c51436c8985283ee159f6982085b0fe154c48e23dc"
     },
     {
-      "slug": "discord-mc-chat",
-      "version": "2.7.1-compat.4",
-      "url": "https://cdn.modrinth.com/data/D0sHdnXY/versions/xgR3xGQw/Discord-MC-Chat-2.7.1.jar",
-      "filename": "Discord-MC-Chat-2.7.1.jar",
+      "slug": "craterlib",
+      "version": "26.4-3.1.4+hotfix.2",
+      "url": "https://cdn.modrinth.com/data/Nn8Wasaq/versions/ZR6O4fKO/CraterLib-Fabric-26.4-3.1.4%2Bhotfix.2.jar",
+      "filename": "CraterLib-Fabric-26.4-3.1.4+hotfix.2.jar",
       "algorithm": "SHA512",
-      "hash": "bfee29e9c5ec38383d1f7c09e1dc6cdb1b782fd2e0e074f73aeea20464e99eed5312453816e23c6993ef33d511782918837498de186a8bd876c8125538ab3cd6"
+      "hash": "194024857e1184493d227d2f85422ca12dea61b394ad8570d9234133f067a7730a48cb093301e0a5ce9c3ccc16c5ecd7d2c702f43b5a690b3400f3574ec625db"
+    },
+    {
+      "slug": "sdlink",
+      "version": "3.4.6",
+      "url": "https://cdn.modrinth.com/data/Sh0YauEf/versions/JEv87LBL/SimpleDiscordLink-Universal-3.4.6.jar",
+      "filename": "SimpleDiscordLink-Universal-3.4.6.jar",
+      "algorithm": "SHA512",
+      "hash": "e043d6e2148adc379a5fc36968ae7a6a3f03bb42b3f577b16cbfcbd694c3f134d20b3051555fccc0b4a789f619c5ace17ab6aa5edce9414ce8eaf3bc81411682"
     },
     {
       "slug": "huskhomes",

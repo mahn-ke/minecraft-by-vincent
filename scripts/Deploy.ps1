@@ -55,10 +55,7 @@ New-Item -ItemType Directory $cache, $server, $serviceDir, $logs -Force | Out-Nu
 $javaZip = Get-Locked $lock.java
 $serverJar = Get-Locked $lock.server
 $winsw = Get-Locked $lock.winsw
-# Discord-MC-Chat shuts the server down when it has no bot token, so it is only installed with one
-$discord = [bool]$env:DISCORD_BOT_TOKEN
-if (-not $discord) { Write-Host 'Discord chat is off: DISCORD_BOT_TOKEN is not set' }
-$mods = @($lock.mods | Where-Object { $discord -or $_.slug -ne 'discord-mc-chat' } | ForEach-Object { Get-Locked $_ })
+$mods = @($lock.mods | ForEach-Object { Get-Locked $_ })
 
 # --- Render configuration
 $properties = Read-ServerProperties $propertiesPath
@@ -69,14 +66,12 @@ foreach ($key in $desired.Keys) { $properties[$key] = $desired[$key] }
 $properties['rcon.password'] = $env:RCON_PASSWORD
 $propertiesText = ($properties.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join "`n"
 
-$discordPath = Join-Path $server 'config' 'discord-mc-chat.json'
-$discordChanged = $false
-if ($discord) {
-  $discordConfig = Get-Content (Join-Path $repo 'config' 'discord-mc-chat.json') -Raw | ConvertFrom-Json
-  $discordConfig.generic.botToken = $env:DISCORD_BOT_TOKEN
-  $current = (Test-Path $discordPath) ? (Get-Content $discordPath -Raw | ConvertFrom-Json).generic : $null
-  $discordChanged = $current.botToken -cne $env:DISCORD_BOT_TOKEN
-}
+# Without a token Simple Discord Link turns itself off
+if (-not $env:DISCORD_BOT_TOKEN) { Write-Host 'Discord chat is off: DISCORD_BOT_TOKEN is not set' }
+elseif ($env:DISCORD_BOT_TOKEN -notmatch '^[\w.-]+$') { throw 'DISCORD_BOT_TOKEN contains characters no Discord token has' }
+$discordText = Get-Content (Join-Path $repo 'config' 'simple-discord-link.toml') -Raw
+$discordChannels = [regex]::Matches($discordText, 'ChannelID = "(\d+)"') | ForEach-Object { $_.Groups[1].Value }
+$discordText = $discordText.Replace('botToken = ""', "botToken = `"$env:DISCORD_BOT_TOKEN`"")
 
 $javaExe = Join-Path $javaHome 'bin' 'java.exe'
 $arguments = @("-Xms$initialHeap", "-Xmx$($manifest.heap)") + $manifest.jvmFlags + @('-jar', 'fabric-server.jar', 'nogui')
@@ -102,11 +97,13 @@ $serviceXml = @"
 "@
 [xml]$serviceXml | Out-Null
 
-$inputs = 'server.json', 'server.lock.json', 'config/server.properties', 'config/server-icon.png', 'config/discord-mc-chat.json', 'config/journeymap-server.json', 'config/players.txt', 'scripts/Deploy.ps1' |
+$inputs = 'server.json', 'server.lock.json', 'config/server.properties', 'config/server-icon.png', 'config/simple-discord-link.toml', 'config/journeymap-server.json', 'config/players.txt', 'scripts/Deploy.ps1' |
   ForEach-Object { (Get-FileHash (Join-Path $repo $_) -Algorithm SHA256).Hash }
 $datapacks = Join-Path $repo 'config' 'datapacks'
 $inputs += Get-ChildItem $datapacks -File -Recurse | Sort-Object FullName | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash }
-$fingerprint = ($inputs + "discord=$discord") -join "`n"
+# The mod encrypts the token in its own file, so a new token is noticed by its hash
+$tokenBytes = [Text.Encoding]::UTF8.GetBytes("$env:DISCORD_BOT_TOKEN")
+$fingerprint = ($inputs + "discord=$([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($tokenBytes)))") -join "`n"
 
 if ($DryRun) {
   Write-Host "Verified $($mods.Count) mods, Java, Fabric and WinSW; configuration renders. Nothing was deployed."
@@ -115,15 +112,19 @@ if ($DryRun) {
 
 # --- Decide whether there is anything to do
 if (-not $IsWindows) { throw 'Deploying needs Windows; use -DryRun elsewhere' }
-if ($discord) {
-  # Discord-MC-Chat ends the whole server when its token is wrong or it cannot list the channel's webhooks
-  $response = Invoke-WebRequest "https://discord.com/api/v10/channels/$($discordConfig.generic.channelId)/webhooks" -Headers @{ Authorization = "Bot $env:DISCORD_BOT_TOKEN" } -UserAgent 'DiscordBot (https://discord.com, 1.0)' -SkipHttpErrorCheck -TimeoutSec 30
-  switch ([int]$response.StatusCode) {
-    200 { Write-Host 'Discord accepts the bot and its webhook permission' }
-    401 { throw 'Discord rejects DISCORD_BOT_TOKEN. Nothing was changed.' }
-    403 { throw 'The Discord bot needs "View Channel" and "Manage Webhooks" in the chat channel. Nothing was changed.' }
-    404 { throw 'Discord does not know the channelId in config/discord-mc-chat.json. Nothing was changed.' }
-    default { throw "Discord answered $_ to the permission check. Nothing was changed." }
+if ($env:DISCORD_BOT_TOKEN) {
+  foreach ($channel in $discordChannels) {
+    try {
+      $response = Invoke-WebRequest "https://discord.com/api/v10/channels/$channel" -Headers @{ Authorization = "Bot $env:DISCORD_BOT_TOKEN" } -UserAgent 'DiscordBot (https://discord.com, 1.0)' -SkipHttpErrorCheck -TimeoutSec 30
+      $problem = switch ([int]$response.StatusCode) {
+        200 { '' }
+        401 { 'Discord rejects DISCORD_BOT_TOKEN' }
+        403 { "the bot may not see channel $channel" }
+        404 { "channel $channel does not exist" }
+        default { "Discord answered $_ for channel $channel" }
+      }
+    } catch { $problem = "Discord is not reachable: $($_.Exception.Message)" }
+    if ($problem) { Write-Host "::warning::Discord chat will not work: $problem" } else { Write-Host "The Discord bot can see channel $channel" }
   }
 }
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
@@ -135,7 +136,7 @@ try {
   $service = Get-Service $serviceName -ErrorAction SilentlyContinue
   $running = $service -and $service.Status -eq 'Running'
   $deployed = (Test-Path $fingerprintPath) ? (Get-Content $fingerprintPath -Raw).Trim() : ''
-  if ($running -and -not $passwordChanged -and -not $discordChanged -and -not $ImportPlayersFrom -and $deployed -eq $fingerprint) {
+  if ($running -and -not $passwordChanged -and -not $ImportPlayersFrom -and $deployed -eq $fingerprint) {
     Write-Host 'Already up to date'
     return
   }
@@ -215,10 +216,9 @@ try {
   Invoke-Native { icacls $logs /grant "${account}:(OI)(CI)M" /Q | Out-Null }
   Invoke-Native { icacls $server /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' "${account}:(OI)(CI)M" /Q | Out-Null }
   Set-Content $propertiesPath $propertiesText
-  if ($discord) {
-    New-Item -ItemType Directory (Split-Path $discordPath) -Force | Out-Null
-    $discordConfig | ConvertTo-Json -Depth 10 | Set-Content $discordPath
-  }
+  $discordDir = Join-Path $server 'config' 'simple-discord-link'
+  New-Item -ItemType Directory $discordDir -Force | Out-Null
+  Set-Content (Join-Path $discordDir 'simple-discord-link.toml') $discordText
 
   # --- Firewall: RCON and BlueMap are for this machine only. Block rules win over older allow rules.
   $rules = @(
